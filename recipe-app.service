@@ -1,0 +1,23 @@
+[Unit]
+Description=Recipe Manager App
+After=network.target
+
+[Service]
+Type=simple
+User=exedev
+Group=exedev
+WorkingDirectory=/home/exedev/recipe-app
+ExecStart=/home/exedev/recipe-app/recipe-app -listen :8000
+Restart=on-failure
+RestartSec=5
+Environment=HOME=/home/exedev
+
+# Load API key from file if it exists
+EnvironmentFile=-/home/exedev/.recipe-app.env
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=recipe-app
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Recipe Manager</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background: #f5f5f5;
+        color: #333;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      h1 {
+        color: #2d5a27;
+        margin-bottom: 8px;
+      }
+      .subtitle {
+        color: #666;
+        margin-bottom: 24px;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      .tab {
+        padding: 12px 24px;
+        background: #fff;
+        border: 2px solid #ddd;
+        border-radius: 8px 8px 0 0;
+        cursor: pointer;
+        font-size: 16px;
+        transition: all 0.2s;
+        color: #333;
+      }
+      .tab:hover {
+        border-color: #2d5a27;
+      }
+      .tab.active {
+        background: #2d5a27;
+        color: white;
+        border-color: #2d5a27;
+      }
+      .panel {
+        display: none;
+        background: white;
+        padding: 24px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      }
+      .panel.active {
+        display: block;
+      }
+      textarea {
+        width: 100%;
+        min-height: 200px;
+        padding: 12px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: inherit;
+        resize: vertical;
+      }
+      textarea:focus {
+        outline: none;
+        border-color: #2d5a27;
+      }
+      button {
+        padding: 12px 24px;
+        background: #2d5a27;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      button:hover {
+        background: #1e3d1a;
+      }
+      button:disabled {
+        background: #999;
+        cursor: not-allowed;
+      }
+      button.secondary {
+        background: #666;
+      }
+      button.secondary:hover {
+        background: #444;
+      }
+      button.danger {
+        background: #c33;
+      }
+      button.danger:hover {
+        background: #a22;
+      }
+      .button-row {
+        display: flex;
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .recipe-card {
+        background: #fff;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .recipe-card:hover {
+        border-color: #2d5a27;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      }
+      .recipe-card h3 {
+        margin: 0 0 8px 0;
+        color: #2d5a27;
+      }
+      .recipe-card p {
+        margin: 0 0 8px 0;
+        color: #666;
+      }
+      .recipe-meta {
+        display: flex;
+        gap: 16px;
+        font-size: 14px;
+        color: #888;
+      }
+      .tags {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+      .tag {
+        background: #e8f5e9;
+        color: #2d5a27;
+        padding: 4px 12px;
+        border-radius: 16px;
+        font-size: 12px;
+      }
+      .parsed-recipe {
+        background: #fafafa;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        padding: 20px;
+        margin-top: 20px;
+      }
+      .parsed-recipe h2 {
+        margin-top: 0;
+        color: #2d5a27;
+      }
+      .parsed-recipe h3 {
+        color: #555;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 8px;
+      }
+      .ingredients-list {
+        list-style: none;
+        padding: 0;
+      }
+      .ingredients-list li {
+        padding: 8px 0;
+        border-bottom: 1px solid #eee;
+      }
+      .ingredient-amount {
+        font-weight: 600;
+        color: #2d5a27;
+      }
+      .ingredient-notes {
+        color: #888;
+        font-style: italic;
+      }
+      .instructions-list {
+        padding-left: 24px;
+      }
+      .instructions-list li {
+        padding: 8px 0;
+        line-height: 1.6;
+      }
+      .loading {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid #fff;
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-right: 8px;
+        vertical-align: middle;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+      .modify-section {
+        margin-top: 24px;
+        padding-top: 24px;
+        border-top: 2px solid #ddd;
+      }
+      .modify-input {
+        display: flex;
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .modify-input input {
+        flex: 1;
+        padding: 12px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      .modify-input input:focus {
+        outline: none;
+        border-color: #2d5a27;
+      }
+      .error {
+        background: #ffebee;
+        color: #c33;
+        padding: 12px;
+        border-radius: 8px;
+        margin-top: 12px;
+      }
+      .success {
+        background: #e8f5e9;
+        color: #2d5a27;
+        padding: 12px;
+        border-radius: 8px;
+        margin-top: 12px;
+      }
+      .empty-state {
+        text-align: center;
+        padding: 48px;
+        color: #888;
+      }
+      .empty-state p {
+        margin: 8px 0;
+      }
+      .back-link {
+        color: #2d5a27;
+        cursor: pointer;
+        display: inline-block;
+        margin-bottom: 16px;
+      }
+      .back-link:hover {
+        text-decoration: underline;
+      }
+      .modification-badge {
+        background: #fff3e0;
+        color: #e65100;
+        padding: 4px 12px;
+        border-radius: 16px;
+        font-size: 12px;
+        margin-left: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🍳 Recipe Manager</h1>
+      <p class="subtitle">AI-powered recipe parsing and modification</p>
+      
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('add')">Add Recipe</button>
+        <button class="tab" onclick="showTab('browse')">My Recipes</button>
+        <button class="tab" onclick="showTab('config')" id="config-tab">⚙️ Settings</button>
+      </div>
+
+      <!-- API Key Warning -->
+      <div id="api-key-warning" class="error" style="display:none; margin-bottom: 20px;">
+        ⚠️ <strong>API Key Required:</strong> Please configure your Anthropic API key in <a href="#" onclick="showTab('config'); return false;">Settings</a> to use AI features.
+        <br><small>Get your API key from <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a></small>
+      </div>
+
+      <!-- Add Recipe Panel -->
+      <div id="add-panel" class="panel active">
+        <h2>Paste a Recipe</h2>
+        <p>Paste any recipe in natural language format and AI will structure it for you.</p>
+        <textarea id="raw-recipe" placeholder="Paste your recipe here... For example:
+
+Grandma's Chocolate Chip Cookies
+
+Makes about 24 cookies
+
+You'll need 2 1/4 cups flour, 1 tsp baking soda, 1 tsp salt, 1 cup softened butter, 3/4 cup sugar, 3/4 cup brown sugar, 2 eggs, 1 tsp vanilla, and 2 cups chocolate chips.
+
+Preheat oven to 375°F. Mix flour, baking soda and salt. Beat butter and sugars until creamy, add eggs and vanilla. Gradually blend in flour mixture, stir in chips. Drop rounded tablespoons onto ungreased baking sheets. Bake 9-11 minutes until golden brown."></textarea>
+        <div class="button-row">
+          <button onclick="parseRecipe()" id="parse-btn">Parse Recipe</button>
+        </div>
+        <div id="parse-error"></div>
+        <div id="parsed-result"></div>
+      </div>
+
+      <!-- Browse Recipes Panel -->
+      <div id="browse-panel" class="panel">
+        <div id="recipes-list"></div>
+        <div id="recipe-detail" style="display:none;"></div>
+      </div>
+
+      <!-- Config Panel -->
+      <div id="config-panel" class="panel">
+        <h2>⚙️ Settings</h2>
+        <div class="config-section">
+          <h3>Anthropic API Key</h3>
+          <p>This app uses Claude AI to parse and modify recipes. You need an Anthropic API key to use these features.</p>
+          <p>Get your API key from <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a></p>
+          <div class="modify-input">
+            <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." />
+            <button onclick="saveAPIKey()">Save Key</button>
+          </div>
+          <div id="api-key-status"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentRecipe = null;
+      let currentRecipeId = null;
+      let isModified = false;
+      let hasAPIKey = false;
+
+      // Check API key on load
+      async function checkAPIKey() {
+        try {
+          const resp = await fetch('/api/config/check-key');
+          const data = await resp.json();
+          hasAPIKey = data.data?.has_key || false;
+          const useGateway = data.data?.use_gateway || false;
+          
+          // Hide warning if we have an API key or can use the gateway
+          const showWarning = !hasAPIKey && !useGateway;
+          document.getElementById('api-key-warning').style.display = showWarning ? 'block' : 'none';
+          
+          if (hasAPIKey) {
+            document.getElementById('api-key-status').innerHTML = '<div class="success">✅ API key is configured</div>';
+          } else if (useGateway) {
+            document.getElementById('api-key-status').innerHTML = '<div class="success">✅ Using exe.dev LLM gateway (no API key needed)</div>';
+          }
+        } catch (err) {
+          console.error('Failed to check API key:', err);
+        }
+      }
+      checkAPIKey();
+
+      async function saveAPIKey() {
+        const key = document.getElementById('api-key-input').value.trim();
+        if (!key) return;
+
+        try {
+          const resp = await fetch('/api/config/set-key', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ api_key: key })
+          });
+          const data = await resp.json();
+          
+          if (!data.success) {
+            throw new Error(data.error);
+          }
+
+          document.getElementById('api-key-input').value = '';
+          document.getElementById('api-key-status').innerHTML = '<div class="success">✅ API key saved!</div>';
+          hasAPIKey = true;
+          document.getElementById('api-key-warning').style.display = 'none';
+        } catch (err) {
+          document.getElementById('api-key-status').innerHTML = `<div class="error">${err.message}</div>`;
+        }
+      }
+
+      function showTab(tab) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        
+        const tabIndex = tab === 'add' ? 1 : (tab === 'browse' ? 2 : 3);
+        document.querySelector(`.tab:nth-child(${tabIndex})`).classList.add('active');
+        document.getElementById(tab + '-panel').classList.add('active');
+        
+        if (tab === 'browse') {
+          loadRecipes();
+        }
+      }
+
+      async function parseRecipe() {
+        const raw = document.getElementById('raw-recipe').value.trim();
+        if (!raw) return;
+
+        const btn = document.getElementById('parse-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loading"></span>Parsing...';
+        document.getElementById('parse-error').innerHTML = '';
+
+        try {
+          const resp = await fetch('/api/parse', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ raw_recipe: raw })
+          });
+          const data = await resp.json();
+          
+          if (!data.success) {
+            throw new Error(data.error);
+          }
+
+          currentRecipe = data.data;
+          currentRecipeId = null;
+          isModified = false;
+          renderParsedRecipe(data.data, 'parsed-result', true);
+        } catch (err) {
+          document.getElementById('parse-error').innerHTML = `<div class="error">${err.message}</div>`;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Parse Recipe';
+        }
+      }
+
+      function renderParsedRecipe(recipe, containerId, showSave = false) {
+        const container = document.getElementById(containerId);
+        
+        let tagsHtml = '';
+        if (recipe.tags && recipe.tags.length) {
+          tagsHtml = `<div class="tags">${recipe.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
+        }
+
+        let ingredientsHtml = recipe.ingredients.map(ing => {
+          const amount = ing.amount ? `<span class="ingredient-amount">${ing.amount} ${ing.unit || ''}</span> ` : '';
+          const notes = ing.notes ? ` <span class="ingredient-notes">(${ing.notes})</span>` : '';
+          return `<li>${amount}${ing.item}${notes}</li>`;
+        }).join('');
+
+        let instructionsHtml = recipe.instructions.map(inst => `<li>${inst}</li>`).join('');
+
+        let modifySection = `
+          <div class="modify-section">
+            <h3>✨ Modify Recipe</h3>
+            <p>Make a one-off modification (won't change the saved recipe)</p>
+            <div class="modify-input">
+              <input type="text" id="modify-input" placeholder="e.g., make it gluten-free, double the recipe, reduce sugar by half..." />
+              <button onclick="modifyRecipe()">Modify</button>
+            </div>
+            <div id="modify-error"></div>
+          </div>
+        `;
+
+        let saveButton = showSave ? `
+          <div class="button-row">
+            <button onclick="saveRecipe()">Save Recipe</button>
+          </div>
+          <div id="save-message"></div>
+        ` : '';
+
+        container.innerHTML = `
+          <div class="parsed-recipe">
+            <h2>${recipe.title}${isModified ? '<span class="modification-badge">Modified</span>' : ''}</h2>
+            <p>${recipe.description || ''}</p>
+            <div class="recipe-meta">
+              ${recipe.servings ? `<span>🍽️ ${recipe.servings}</span>` : ''}
+              ${recipe.prep_time ? `<span>⏱️ Prep: ${recipe.prep_time}</span>` : ''}
+              ${recipe.cook_time ? `<span>🔥 Cook: ${recipe.cook_time}</span>` : ''}
+            </div>
+            ${tagsHtml}
+            
+            <h3>Ingredients</h3>
+            <ul class="ingredients-list">${ingredientsHtml}</ul>
+            
+            <h3>Instructions</h3>
+            <ol class="instructions-list">${instructionsHtml}</ol>
+            
+            ${saveButton}
+            ${currentRecipeId || showSave ? modifySection : ''}
+          </div>
+        `;
+      }
+
+      async function saveRecipe() {
+        if (!currentRecipe) return;
+
+        try {
+          const resp = await fetch('/api/recipe/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              recipe: currentRecipe,
+              source_text: document.getElementById('raw-recipe').value
+            })
+          });
+          const data = await resp.json();
+          
+          if (!data.success) {
+            throw new Error(data.error);
+          }
+
+          document.getElementById('save-message').innerHTML = '<div class="success">Recipe saved!</div>';
+          document.getElementById('raw-recipe').value = '';
+          document.getElementById('parsed-result').innerHTML = '';
+          currentRecipe = null;
+        } catch (err) {
+          document.getElementById('save-message').innerHTML = `<div class="error">${err.message}</div>`;
+        }
+      }
+
+      async function loadRecipes() {
+        const container = document.getElementById('recipes-list');
+        document.getElementById('recipe-detail').style.display = 'none';
+        container.style.display = 'block';
+
+        try {
+          const resp = await fetch('/api/recipes');
+          const data = await resp.json();
+          
+          if (!data.success) {
+            throw new Error(data.error);
+          }
+
+          if (!data.data || data.data.length === 0) {
+            container.innerHTML = `
+              <div class="empty-state">
+                <p>📚 No recipes yet</p>
+                <p>Add your first recipe to get started!</p>
+              </div>
+            `;
+            return;
+          }
+
+          container.innerHTML = data.data.map(r => {
+            let tagsHtml = '';
+            if (r.tags && r.tags.length) {
+              tagsHtml = `<div class="tags">${r.tags.slice(0, 3).map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
+            }
+            return `
+              <div class="recipe-card" onclick="loadRecipe(${r.id})">
+                <h3>${r.title}</h3>
+                <p>${r.description || ''}</p>
+                <div class="recipe-meta">
+                  ${r.servings ? `<span>🍽️ ${r.servings}</span>` : ''}
+                  ${r.prep_time ? `<span>⏱️ ${r.prep_time}</span>` : ''}
+                  ${r.cook_time ? `<span>🔥 ${r.cook_time}</span>` : ''}
+                </div>
+                ${tagsHtml}
+              </div>
+            `;
+          }).join('');
+        } catch (err) {
+          container.innerHTML = `<div class="error">${err.message}</div>`;
+        }
+      }
+
+      async function loadRecipe(id) {
+        const listContainer = document.getElementById('recipes-list');
+        const detailContainer = document.getElementById('recipe-detail');
+
+        try {
+          const resp = await fetch(`/api/recipe?id=${id}`);
+          const data = await resp.json();
+          
+          if (!data.success) {
+            throw new Error(data.error);
+          }
+
+          currentRecipe = data.data.recipe;
+          currentRecipeId = id;
+          isModified = false;
+          
+          listContainer.style.display = 'none';
+          detailContainer.style.display = 'block';
+          
+          detailContainer.innerHTML = `
+            <span class="back-link" onclick="loadRecipes()">← Back to recipes</span>
+            <div id="recipe-content"></div>
+            <div class="button-row" style="margin-top: 24px;">
+              <button class="danger" onclick="deleteRecipe(${id})">Delete Recipe</button>
+            </div>
+          `;
+          
+          renderParsedRecipe(currentRecipe, 'recipe-content');
+        } catch (err) {
+          detailContainer.innerHTML = `<div class="error">${err.message}</div>`;
+        }
+      }
+
+      async function deleteRecipe(id) {
+        if (!confirm('Are you sure you want to delete this recipe?')) return;
+
+        try {
+          const resp = await fetch(`/api/recipe/delete?id=${id}`, { method: 'DELETE' });
+          const data = await resp.json();
+          
+          if (!data.success) {
+            throw new Error(data.error);
+          }
+
+          loadRecipes();
+        } catch (err) {
+          alert('Failed to delete: ' + err.message);
+        }
+      }
+
+      async function modifyRecipe() {
+        const input = document.getElementById('modify-input');
+        const modification = input.value.trim();
+        if (!modification || !currentRecipe) return;
+
+        const errorContainer = document.getElementById('modify-error');
+        const btn = input.nextElementSibling;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loading"></span>Modifying...';
+        errorContainer.innerHTML = '';
+
+        try {
+          const resp = await fetch('/api/recipe/modify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              recipe_id: currentRecipeId || 0,
+              modification: modification,
+              recipe: currentRecipe
+            })
+          });
+          const data = await resp.json();
+          
+          if (!data.success) {
+            throw new Error(data.error);
+          }
+
+          currentRecipe = data.data;
+          isModified = true;
+          input.value = '';
+          
+          if (currentRecipeId) {
+            renderParsedRecipe(currentRecipe, 'recipe-content');
+          } else {
+            renderParsedRecipe(currentRecipe, 'parsed-result', true);
+          }
+        } catch (err) {
+          errorContainer.innerHTML = `<div class="error">${err.message}</div>`;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Modify';
+        }
+      }
+
+      // Handle enter key in modify input
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.id === 'modify-input') {
+          modifyRecipe();
+        }
+      });
+    </script>
+  </body>
+</html>
