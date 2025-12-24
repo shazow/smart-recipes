@@ -261,6 +261,33 @@
         font-size: 12px;
         margin-left: 12px;
       }
+      .modified-recipe-wrapper {
+        margin-top: 24px;
+        padding-top: 24px;
+        border-top: 3px dashed #2d5a27;
+      }
+      .modified-header {
+        background: #e8f5e9;
+        padding: 16px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+      }
+      .modified-header h3 {
+        margin: 0 0 8px 0;
+        color: #2d5a27;
+      }
+      .modified-header p {
+        margin: 0 0 12px 0;
+        color: #666;
+        font-size: 14px;
+      }
+      .modified-version {
+        border: 2px solid #2d5a27;
+        background: #fafff9;
+      }
+      .modified-version h2 {
+        color: #2d5a27;
+      }
     </style>
   </head>
   <body>
@@ -324,6 +351,7 @@ Preheat oven to 375°F. Mix flour, baking soda and salt. Beat butter and sugars 
 
     <script>
       let currentRecipe = null;
+      let originalRecipe = null;
       let currentRecipeId = null;
       let isModified = false;
       let hasAPIKey = false;
@@ -411,6 +439,7 @@ Preheat oven to 375°F. Mix flour, baking soda and salt. Beat butter and sugars 
           }
 
           currentRecipe = data.data;
+          originalRecipe = data.data;
           currentRecipeId = null;
           isModified = false;
           renderParsedRecipe(data.data, 'parsed-result', true);
@@ -422,9 +451,7 @@ Preheat oven to 375°F. Mix flour, baking soda and salt. Beat butter and sugars 
         }
       }
 
-      function renderParsedRecipe(recipe, containerId, showSave = false) {
-        const container = document.getElementById(containerId);
-        
+      function renderRecipeCard(recipe, isModifiedVersion = false) {
         let tagsHtml = '';
         if (recipe.tags && recipe.tags.length) {
           tagsHtml = `<div class="tags">${recipe.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
@@ -438,28 +465,12 @@ Preheat oven to 375°F. Mix flour, baking soda and salt. Beat butter and sugars 
 
         let instructionsHtml = recipe.instructions.map(inst => `<li>${inst}</li>`).join('');
 
-        let modifySection = `
-          <div class="modify-section">
-            <h3>✨ Modify Recipe</h3>
-            <p>Make a one-off modification (won't change the saved recipe)</p>
-            <div class="modify-input">
-              <input type="text" id="modify-input" placeholder="e.g., make it gluten-free, double the recipe, reduce sugar by half..." />
-              <button onclick="modifyRecipe()">Modify</button>
-            </div>
-            <div id="modify-error"></div>
-          </div>
-        `;
+        const cardClass = isModifiedVersion ? 'parsed-recipe modified-version' : 'parsed-recipe';
+        const badge = isModifiedVersion ? '<span class="modification-badge">Modified Version</span>' : '';
 
-        let saveButton = showSave ? `
-          <div class="button-row">
-            <button onclick="saveRecipe()">Save Recipe</button>
-          </div>
-          <div id="save-message"></div>
-        ` : '';
-
-        container.innerHTML = `
-          <div class="parsed-recipe">
-            <h2>${recipe.title}${isModified ? '<span class="modification-badge">Modified</span>' : ''}</h2>
+        return `
+          <div class="${cardClass}">
+            <h2>${recipe.title}${badge}</h2>
             <p>${recipe.description || ''}</p>
             <div class="recipe-meta">
               ${recipe.servings ? `<span>🍽️ ${recipe.servings}</span>` : ''}
@@ -473,11 +484,66 @@ Preheat oven to 375°F. Mix flour, baking soda and salt. Beat butter and sugars 
             
             <h3>Instructions</h3>
             <ol class="instructions-list">${instructionsHtml}</ol>
-            
-            ${saveButton}
-            ${currentRecipeId || showSave ? modifySection : ''}
           </div>
         `;
+      }
+
+      function renderParsedRecipe(recipe, containerId, showSave = false) {
+        const container = document.getElementById(containerId);
+
+        let modifySection = `
+          <div class="modify-section">
+            <h3>✨ Modify Recipe</h3>
+            <p>Make a one-off modification (won't change the saved recipe)</p>
+            <div class="modify-input">
+              <input type="text" id="modify-input" placeholder="e.g., make it gluten-free, double the recipe, reduce sugar by half..." />
+              <button onclick="modifyRecipe()">Modify</button>
+            </div>
+            <div id="modify-error"></div>
+            <div id="modified-recipe-container"></div>
+          </div>
+        `;
+
+        let saveButton = showSave ? `
+          <div class="button-row">
+            <button onclick="saveRecipe()">Save Recipe</button>
+          </div>
+          <div id="save-message"></div>
+        ` : '';
+
+        container.innerHTML = `
+          ${renderRecipeCard(recipe, false)}
+          ${saveButton}
+          ${currentRecipeId || showSave ? modifySection : ''}
+        `;
+      }
+
+      function renderModifiedRecipe(recipe) {
+        const container = document.getElementById('modified-recipe-container');
+        if (!container) return;
+        
+        container.innerHTML = `
+          <div class="modified-recipe-wrapper">
+            <div class="modified-header">
+              <h3>📝 Modified Version</h3>
+              <p>This is a preview - the original recipe is unchanged above.</p>
+              <button class="secondary" onclick="clearModification()">Clear Modification</button>
+            </div>
+            ${renderRecipeCard(recipe, true)}
+          </div>
+        `;
+        
+        // Scroll to show the modified version
+        container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function clearModification() {
+        const container = document.getElementById('modified-recipe-container');
+        if (container) {
+          container.innerHTML = '';
+        }
+        currentRecipe = originalRecipe;
+        isModified = false;
       }
 
       async function saveRecipe() {
@@ -566,6 +632,7 @@ Preheat oven to 375°F. Mix flour, baking soda and salt. Beat butter and sugars 
           }
 
           currentRecipe = data.data.recipe;
+          originalRecipe = data.data.recipe;
           currentRecipeId = id;
           isModified = false;
           
@@ -615,13 +682,16 @@ Preheat oven to 375°F. Mix flour, baking soda and salt. Beat butter and sugars 
         errorContainer.innerHTML = '';
 
         try {
+          // Use the original recipe for modifications, not the already-modified one
+          const recipeToModify = originalRecipe || currentRecipe;
+          
           const resp = await fetch('/api/recipe/modify', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               recipe_id: currentRecipeId || 0,
               modification: modification,
-              recipe: currentRecipe
+              recipe: recipeToModify
             })
           });
           const data = await resp.json();
@@ -634,11 +704,8 @@ Preheat oven to 375°F. Mix flour, baking soda and salt. Beat butter and sugars 
           isModified = true;
           input.value = '';
           
-          if (currentRecipeId) {
-            renderParsedRecipe(currentRecipe, 'recipe-content');
-          } else {
-            renderParsedRecipe(currentRecipe, 'parsed-result', true);
-          }
+          // Render the modified recipe below the original
+          renderModifiedRecipe(currentRecipe);
         } catch (err) {
           errorContainer.innerHTML = `<div class="error">${err.message}</div>`;
         } finally {
